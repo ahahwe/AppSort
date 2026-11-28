@@ -22,6 +22,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".SwipeCleanerActivity" android:label="AppSort Cleanup" android:exported="true"/>
         <activity android:name=".HomeActivity" android:label="AppSort Home" android:exported="true"
             android:launchMode="singleTask" android:taskAffinity="com.appsort.phone.home"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden">

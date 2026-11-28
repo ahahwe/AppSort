@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
     private int mode;
     private volatile int generation;
     private boolean showComponents;
-    private boolean home, ready;
+    private boolean home, ready, cleanup;
     private final BroadcastReceiver packagesChanged = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) { icons.evictAll(); load(); }
     };
@@ -68,12 +68,21 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         home = this instanceof HomeActivity;
+        cleanup = this instanceof SwipeCleanerActivity;
         style = Style.read(this); WHITE=style.ink; MUTED=style.muted; LILAC=style.ink;
         grouped = studio().getBoolean("grouped",true);
         collator.setStrength(Collator.SECONDARY);
         showComponents = getPreferences(0).getBoolean("components", false);
         mode = studio().getInt("sort", 0);
         kept.addAll(getSharedPreferences("organizer", 0).getStringSet("kept", Collections.emptySet()));
+        SharedPreferences oldProtection=getSharedPreferences("swipe_protected",0);
+        if (!studio().getBoolean("importedProtection",false)) {
+            for (Map.Entry<String,?> entry : oldProtection.getAll().entrySet())
+                if (Boolean.TRUE.equals(entry.getValue())) kept.add(entry.getKey());
+            kept.addAll(getPreferences(0).getStringSet("kept",Collections.emptySet()));
+            getSharedPreferences("organizer",0).edit().putStringSet("kept",new HashSet<>(kept)).apply();
+            studio().edit().putBoolean("importedProtection",true).apply();
+        }
         if (state != null) {
             selected.addAll(state.getStringArrayList("selected"));
             queue.addAll(state.getStringArrayList("queue"));
@@ -91,7 +100,7 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         LinearLayout titleBar = line();
-        TextView title = label(home ? "AppSort Home" : "AppSort", 30, WHITE, true);
+        TextView title = label(home ? "AppSort Home" : cleanup ? "Swipe cleanup" : "AppSort", 30, WHITE, true);
         titleBar.addView(title, weight());
         TextView menu = action("More", this::options);
         titleBar.addView(menu);
@@ -136,7 +145,7 @@ public class MainActivity extends Activity {
             body.addView(folders);
         }
         root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
-        if (!home) {
+        if (!home && !cleanup) {
             review = action("Review uninstall", this::reviewSelection);
             review.setBackground(shape(style.surface, style.shade, 14));
             root.addView(review, new LinearLayout.LayoutParams(-1, -2));
@@ -181,7 +190,7 @@ public class MainActivity extends Activity {
     }
     private void options() {
         String[] items = home ? new String[]{"Open organizer", "Default home settings", "Theme"}
-                : new String[]{"Select all shown", "Deselect all", "Use AppSort Home", "Storage details", "Swipe controls", showComponents ? "Hide system components" : "Show system components", "Theme", "Silent swipe with Shizuku"};
+                : new String[]{"Select all shown", "Deselect all", "Use AppSort Home", "Storage details", "Swipe controls", showComponents ? "Hide system components" : "Show system components", "Theme", "Silent swipe with Shizuku", "Swipe cleanup"};
         new AlertDialog.Builder(this).setItems(items, (dialog, which) -> {
             if (home) {
                 if (which == 0) startActivity(new Intent(this, MainActivity.class));
@@ -198,6 +207,7 @@ public class MainActivity extends Activity {
                 case 4: new AlertDialog.Builder(this).setTitle("Organize your apps")
                         .setMessage("Swipe left to uninstall. Swipe right to protect it. Hold a row for more actions. Tap an app to open it.")
                         .setPositiveButton("Got it", null).show(); break;
+                case 8: safeStart(new Intent(this,SwipeCleanerActivity.class)); break;
                 case 6: chooseTheme(); break;
                 case 7:
                     try {
@@ -254,7 +264,7 @@ public class MainActivity extends Activity {
         String query = search.getText().toString().trim().toLowerCase(Locale.ROOT);
         visible.clear();
         for (InstalledApp app : apps)
-            if ((app.launchable || !app.locked || showComponents)
+            if ((!cleanup || (canSelect(app) && app.launchable)) && (app.launchable || !app.locked || showComponents)
                     && (!home || openedFolder == null || !query.isEmpty() || openedFolder == app.folder)
                     && (app.name.toLowerCase(Locale.ROOT).contains(query) || app.id.toLowerCase(Locale.ROOT).contains(query))) visible.add(app);
         visible.sort((a,b) -> {
@@ -264,7 +274,7 @@ public class MainActivity extends Activity {
     }
     private void refresh() {
         adapter.notifyDataSetChanged();
-        count.setText(!ready ? "Loading installed apps…" : visible.size() + (visible.size()==1 ? " app" : " apps")
+        count.setText(!ready ? "Loading installed apps…" : cleanup ? (visible.size() + " remaining  ·  ← Uninstall    Keep →") : visible.size() + (visible.size()==1 ? " app" : " apps")
                 + (home ? "" : "   ·   " + selected.size() + " queued"));
         empty.setText(ready ? "No matching apps" : "");
         if (home) {
@@ -350,7 +360,7 @@ public class MainActivity extends Activity {
         if (a.locked) { toast("System protection is always on"); return; }
         if (on) { kept.add(a.id); selected.remove(a.id); } else kept.remove(a.id);
         getSharedPreferences("organizer", 0).edit().putStringSet("kept", new HashSet<>(kept)).apply();
-        refresh(); toast(on ? "Protected " + a.name : "Protection removed");
+        filter(); toast(on ? "Protected " + a.name : "Protection removed");
     }
     private void rowActions(InstalledApp app) {
         String[] items = (home || app.locked) ? new String[]{"App info"} :
@@ -366,7 +376,7 @@ public class MainActivity extends Activity {
     }
 
     private class AppAdapter extends BaseAdapter {
-        public int getCount() { return visible.size(); }
+        public int getCount() { return cleanup ? Math.min(1,visible.size()) : visible.size(); }
         public InstalledApp getItem(int i) { return visible.get(i); }
         public long getItemId(int i) { return i; }
         public View getView(int i, View old, ViewGroup parent) {
@@ -383,7 +393,7 @@ public class MainActivity extends Activity {
 
         Row() {
             super(MainActivity.this); setPadding(0,0,0,dp(5));
-            card = line(); card.setPadding(dp(12),dp(9),dp(5),dp(9));
+            card = line(); if(cleanup)card.setMinimumHeight(dp(160)); card.setPadding(dp(12),dp(9),dp(5),dp(9));
             addView(card,new LayoutParams(-1,-2));
             icon = new ImageView(MainActivity.this); card.addView(icon,new LayoutParams(dp(44),dp(44)));
             labels = column(); labels.setPadding(dp(12),0,dp(4),0);
@@ -403,7 +413,7 @@ public class MainActivity extends Activity {
             icon.setImageDrawable(image); name.setText(app.name); meta.setText(app.details);
             status.setText(app.locked ? "System protected" : "Protected");
             status.setVisibility(!home && !canSelect(app) ? VISIBLE : GONE);
-            checkbox.setVisibility(!home && canSelect(app) ? VISIBLE : GONE);
+            checkbox.setVisibility(!home && !cleanup && canSelect(app) ? VISIBLE : GONE);
             checkbox.setOnCheckedChangeListener(null); checkbox.setChecked(selected.contains(app.id));
             checkbox.setContentDescription("Queue " + app.name);
             checkbox.setOnCheckedChangeListener((v,on) -> {
