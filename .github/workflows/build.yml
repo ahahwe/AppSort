@@ -11,7 +11,7 @@ jobs:
           unzip -o source.zip -x ".github/*"
       - name: Restore original AppSort and add home guide
         run: |
-          cp launcher/HomeGuideActivity.java launcher/HomeArrangeService.java app/src/main/java/com/appsort/phone/
+          cp launcher/SwipeCleanerActivity.java launcher/HomeGuideActivity.java launcher/HomeArrangeService.java app/src/main/java/com/appsort/phone/
           mkdir -p app/src/main/res/xml
           cat > app/src/main/res/xml/home_arrange.xml <<'XML'
           <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android" android:accessibilityEventTypes="typeWindowStateChanged" android:accessibilityFeedbackType="feedbackGeneric" android:canRetrieveWindowContent="true" android:canPerformGestures="true" android:accessibilityFlags="flagRetrieveInteractiveWindows"/>
@@ -29,7 +29,8 @@ jobs:
           from pathlib import Path
           p=Path('app/src/main/AndroidManifest.xml')
           s=p.read_text()
-          s=s.replace('</application>', '<activity android:name="com.appsort.phone.HomeGuideActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity><service android:name="com.appsort.phone.HomeArrangeService" android:label="AppSort Home Arrangement" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/home_arrange"/></service></application>')
+          s=s.replace('<application', '<application', 1)
+          s=s.replace('</application>', '<activity android:name="com.appsort.phone.SwipeCleanerActivity" android:label="AppSort Cleanup" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity><activity android:name="com.appsort.phone.HomeGuideActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity><service android:name="com.appsort.phone.HomeArrangeService" android:label="AppSort Home Arrangement" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/home_arrange"/></service></application>')
           p.write_text(s)
           PY
       - uses: actions/setup-java@v4
@@ -47,6 +48,6 @@ jobs:
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: AppSort-HomeGesture
+          name: AppSort-SwipeCleaner
           path: app/build/outputs/apk/debug/app-debug.apk
           
