@@ -27,21 +27,8 @@ public class MainActivity extends Activity {
     private int WHITE, MUTED, LILAC;
     private Style style;
     private boolean grouped;
-    private FrameLayout playerHost;
-    private final BroadcastReceiver playerChanges = new BroadcastReceiver() {
-        public void onReceive(Context c, Intent i) { renderPlayer(); }
-    };
-    private void renderPlayer() {
-        if (playerHost == null) return;
-        playerHost.removeAllViews();
-        playerHost.addView(MusicWidget.layout(this).apply(this, playerHost));
-    }
     private SharedPreferences studio() { return getSharedPreferences("studio",0); }
-    private void chooseTheme() {
-        new AlertDialog.Builder(this).setTitle("Theme").setSingleChoiceItems(new String[]{"Black","White","Cream"},style.ordinal(),(dialog,index)->{
-            studio().edit().putInt("theme",index).apply(); dialog.dismiss(); MusicWidget.refresh(this); recreate();
-        }).show();
-    }
+    private void chooseTheme() { startActivity(new Intent(this,PacksActivity.class)); }
     private static final String[] SORTS = {"Name A–Z", "Name Z–A", "Oldest first", "Newest first"};
     private final ArrayList<InstalledApp> apps = new ArrayList<>(), visible = new ArrayList<>();
     private final LinkedHashSet<String> selected = new LinkedHashSet<>(), kept = new LinkedHashSet<>();
@@ -91,7 +78,7 @@ public class MainActivity extends Activity {
             if (savedFolder != null) openedFolder = AppFolder.valueOf(savedFolder);
         }
         getWindow().setStatusBarColor(style.top);
-        if(style!=Style.BLACK)getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        if(style==Style.CREAM || style==Style.WHITE)getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         getWindow().setNavigationBarColor(style.base);
         LinearLayout root = column();
         root.setFocusableInTouchMode(true);
@@ -105,12 +92,7 @@ public class MainActivity extends Activity {
         TextView menu = action("More", this::options);
         titleBar.addView(menu);
         root.addView(titleBar);
-        if(home){
-            playerHost = new FrameLayout(this); root.addView(playerHost); renderPlayer();
-            IntentFilter music = new IntentFilter(MusicWidget.CHANGED);
-            if(Build.VERSION.SDK_INT>=33) registerReceiver(playerChanges,music,Context.RECEIVER_NOT_EXPORTED);
-            else registerReceiver(playerChanges,music);
-        }
+        if (!cleanup) root.addView(action("Apply to OPPO Home", this::chooseTheme));
         search = new EditText(this);
         search.setHint("Search apps"); search.setSingleLine(); search.setTextSize(16);
         search.setTextColor(WHITE); search.setHintTextColor(MUTED);
@@ -227,10 +209,16 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 29) {
             RoleManager roles = getSystemService(RoleManager.class);
             if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME) && !roles.isRoleHeld(RoleManager.ROLE_HOME)) {
-                safeStart(roles.createRequestRoleIntent(RoleManager.ROLE_HOME)); return;
+                try { startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME),54);return; }
+                catch(RuntimeException ignored){}
             }
         }
-        safeStart(new Intent(Settings.ACTION_HOME_SETTINGS));
+        homeSettings();
+    }
+    private void homeSettings(){
+        for(String name:new String[]{Settings.ACTION_HOME_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS}){
+            try{startActivity(new Intent(name));return;}catch(ActivityNotFoundException ignored){}
+        }
     }
     private void safeStart(Intent intent) {
         try { startActivity(intent); } catch (RuntimeException ex) { toast("This action is unavailable on this device"); }
@@ -505,6 +493,11 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==54){
+            if(isDefaultHome())toast("AppSort is the default Home");
+            else new AlertDialog.Builder(this).setTitle("Choose default Home").setMessage("AppSort was not selected. Open system settings to choose a Home app. Theme packs also work on the OPPO launcher.").setPositiveButton("Open settings",(d,w)->homeSettings()).setNegativeButton("Close",null).show();
+            return;
+        }
         if (request!=44) return;
         if (result==RESULT_OK) selected.remove(pending); else queue.clear();
         pending=null; next();
@@ -518,8 +511,8 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); if(Style.read(this)!=style){recreate();return;}
         mode=studio().getInt("sort",mode);grouped=studio().getBoolean("grouped",grouped);sortLabel.setText(SORTS[mode]);
         kept.clear();kept.addAll(getSharedPreferences("organizer",0).getStringSet("kept",Collections.emptySet()));
-        if(home)renderPlayer();if(pending==null) load(); }
-    @Override protected void onDestroy() { ++generation; if(home)unregisterReceiver(playerChanges); unregisterReceiver(packagesChanged); worker.shutdownNow(); super.onDestroy(); }
+        if(pending==null) load(); }
+    @Override protected void onDestroy() { ++generation;  unregisterReceiver(packagesChanged); worker.shutdownNow(); super.onDestroy(); }
     void resetHomeSearch() { openedFolder=null; search.setText(""); search.clearFocus(); list.setSelection(0); }
     private int dp(int value) { return Math.round(value*getResources().getDisplayMetrics().density); }
     private LinearLayout column() { LinearLayout l=new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }

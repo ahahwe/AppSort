@@ -6,11 +6,11 @@ android {
     compileSdk 35
     buildToolsVersion '35.0.0'
     defaultConfig {
-        applicationId 'com.appsort.phone'
+        applicationId 'com.appsort.studio'
         minSdk 26
         targetSdk 34
-        versionCode 17
-        versionName '1.7'
+        versionCode 18
+        versionName '1.8'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
