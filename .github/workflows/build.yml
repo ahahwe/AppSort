@@ -11,12 +11,25 @@ jobs:
           unzip -o source.zip -x ".github/*"
       - name: Restore original AppSort and add home guide
         run: |
-          cp launcher/HomeGuideActivity.java app/src/main/java/com/appsort/phone/
+          cp launcher/HomeGuideActivity.java launcher/HomeArrangeService.java app/src/main/java/com/appsort/phone/
+          mkdir -p app/src/main/res/xml
+          cat > app/src/main/res/xml/home_arrange.xml <<'XML'
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android" android:accessibilityEventTypes="typeWindowStateChanged" android:accessibilityFeedbackType="feedbackGeneric" android:canRetrieveWindowContent="true" android:canPerformGestures="true" android:accessibilityFlags="flagRetrieveInteractiveWindows"/>
+          XML
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/appsort/phone/HomeGuideActivity.java')
+          s=p.read_text().replace('action(l,"Back to AppSort"', '''action(l,"Enable home arrangement permission",()->startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+          EditText coords=new EditText(this);coords.setHint("Start X,Y, destination X,Y (pixels)");coords.setTextColor(-1);l.addView(coords);
+          action(l,"Move one icon on home screen",()->{try{String[] a=coords.getText().toString().split(",");int x=Integer.parseInt(a[0].trim()),y=Integer.parseInt(a[1].trim()),tx=Integer.parseInt(a[2].trim()),ty=Integer.parseInt(a[3].trim());if(HomeArrangeService.active==null){Toast.makeText(this,"Enable accessibility first",0).show();return;}startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{if(HomeArrangeService.active!=null)HomeArrangeService.active.drag(x,y,tx,ty);},1800);}catch(Exception e){Toast.makeText(this,"Enter four pixel coordinates",0).show();}});
+          action(l,"Back to AppSort"''')
+          p.write_text(s)
+          PY
           python3 - <<'PY'
           from pathlib import Path
           p=Path('app/src/main/AndroidManifest.xml')
           s=p.read_text()
-          s=s.replace('</application>', '<activity android:name="com.appsort.phone.HomeGuideActivity" android:exported="false"/></application>')
+          s=s.replace('</application>', '<activity android:name="com.appsort.phone.HomeGuideActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity><service android:name="com.appsort.phone.HomeArrangeService" android:label="AppSort Home Arrangement" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/home_arrange"/></service></application>')
           p.write_text(s)
           PY
       - uses: actions/setup-java@v4
@@ -34,6 +47,6 @@ jobs:
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: AppSort-Original
+          name: AppSort-HomeGesture
           path: app/build/outputs/apk/debug/app-debug.apk
           
