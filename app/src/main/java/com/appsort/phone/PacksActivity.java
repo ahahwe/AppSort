@@ -49,7 +49,7 @@ public final class PacksActivity extends Activity {
             TextView tab=text(item.title,13,item.ink,true);tab.setGravity(Gravity.CENTER);tab.setMinHeight(dp(46));
             GradientDrawable bg=shape(item.surface,12);if(item==style)bg.setStroke(dp(2),item.muted);tab.setBackground(bg);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(0,dp(10),dp(3),dp(8));tabs.addView(tab,lp);tab.setFocusable(true);
-            tab.setOnClickListener(v->{if(busy)return;style=item;prefs().edit().putInt("theme",item.ordinal()).apply();MusicWidget.refresh(this);PackWidget.refresh(this);updateIcons();draw();});
+            tab.setOnClickListener(v->{if(busy)return;style=item;prefs().edit().putInt("theme",item.ordinal()).apply();MusicWidget.refresh(this);PackWidget.refresh(this);ShelfWidget.refresh(this);updateIcons();draw();});
         }
         LinearLayout hero=new LinearLayout(this);hero.setBackground(shape(style.shade,17));hero.setClipToOutline(true);hero.setGravity(Gravity.CENTER_VERTICAL);page.addView(hero);
         ImageView preview=new ImageView(this);preview.setScaleType(ImageView.ScaleType.CENTER_CROP);preview.setContentDescription(TITLES[style.ordinal()]+" screen crop");
@@ -61,7 +61,7 @@ public final class PacksActivity extends Activity {
         action(TARGETS[target]+"  ▾",()->{if(!busy)new AlertDialog.Builder(this).setTitle("Wallpaper destination").setSingleChoiceItems(TARGETS,target,(d,w)->{target=w;prefs().edit().putInt("destination",w).apply();d.dismiss();draw();}).show();});
         apply=action("Apply wallpaper",this::wallpaper);
         heading("Icons");action("Add themed app shortcut",this::icons);
-        heading("Widgets");action("Album Cover  ·  Now Playing",()->pin(AlbumWidget.class,"Album"));
+        heading("Widgets");action("App Organizer  ·  Folders & dates",()->pin(ShelfWidget.class,"Organizer"));action("Album Cover  ·  Now Playing",()->pin(AlbumWidget.class,"Album"));
         action("Compact Strip  ·  Now Playing",()->pin(MiniWidget.class,"Mini"));action("Day & Time  ·  Clock",()->pin(ClockWidget.class,"Clock"));
         access=text("",14,style.muted,false);access.setPadding(0,dp(12),0,0);page.addView(access);
         action("Manage music access",()->new AlertDialog.Builder(this).setTitle("Follow your music player")

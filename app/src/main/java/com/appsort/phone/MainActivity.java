@@ -103,6 +103,7 @@ public class MainActivity extends Activity {
         sortLabel = action(SORTS[mode], this::chooseSort);
         controls.addView(sortLabel, weight());
         navigation = action("Organize", () -> {
+            ShelfWidget.refresh(this);
             if (!home) startActivity(new Intent(this, HomeActivity.class));
             else if (openedFolder != null || search.length() > 0) resetHomeSearch();
             else { filter(); folders.scrollTo(0,0); toast("Home organized"); }
@@ -168,7 +169,7 @@ public class MainActivity extends Activity {
     }
     private void setSort(int value) {
         mode = value; studio().edit().putInt("sort", value).apply();
-        sortLabel.setText(SORTS[value]); filter(); list.setSelection(0);
+        ShelfWidget.refresh(this);sortLabel.setText(SORTS[value]); filter(); list.setSelection(0);
     }
     private void options() {
         String[] items = home ? new String[]{"Open organizer", "Default home settings", "Theme"}
