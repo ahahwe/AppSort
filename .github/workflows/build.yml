@@ -20,6 +20,14 @@ jobs:
           s += '\n dependencies { implementation("dev.rikka.shizuku:api:13.1.5"); implementation("dev.rikka.shizuku:provider:13.1.5") }\n'
           p.write_text(s)
           PY
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/appsort_icon.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+          <path android:fillColor="#25113F" android:pathData="M0,0H108V108H0Z"/>
+          <path android:fillColor="#AC78FF" android:pathData="M20,20H48V48H20ZM60,20H88V48H60ZM20,60H48V88H20Z"/>
+          <path android:fillColor="#FFFFFF" android:pathData="M60,60H88V88H60Z"/>
+          </vector>
+          XML
           mkdir -p app/src/main/res/xml
           cat > app/src/main/res/xml/home_arrange.xml <<'XML'
           <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android" android:accessibilityEventTypes="typeWindowStateChanged" android:accessibilityFeedbackType="feedbackGeneric" android:canRetrieveWindowContent="true" android:canPerformGestures="true" android:accessibilityFlags="flagRetrieveInteractiveWindows"/>
@@ -37,6 +45,9 @@ jobs:
           from pathlib import Path
           p=Path('app/src/main/AndroidManifest.xml')
           s=p.read_text()
+          import re
+          s=re.sub(r'android:icon="[^"]*"', '', s)
+          s=s.replace('<application', '<application android:icon="@drawable/appsort_icon"', 1)
           s=s.replace('<application', '<uses-permission android:name="moe.shizuku.manager.permission.API_V23"/><application', 1)
           s=s.replace('</application>', '<activity android:name="com.appsort.phone.SwipeCleanerActivity" android:label="AppSort Cleanup" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity><activity android:name="com.appsort.phone.HomeGuideActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity><service android:name="com.appsort.phone.HomeArrangeService" android:label="AppSort Home Arrangement" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/home_arrange"/></service></application>')
           p.write_text(s)
@@ -53,6 +64,18 @@ jobs:
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' | sort -V | tail -1)"; fi
           "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Set update version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('app/build.gradle')
+          if not p.exists(): p=Path('app/build.gradle.kts')
+          s=p.read_text()
+          s=re.sub(r'(versionCode\s*(?:=\s*)?)\d+',r'\g<1>16',s)
+          s=re.sub(r'(versionName\s*(?:=\s*)?)["\x27][^"\x27]*["\x27]',r'\g<1>"1.6"',s)
+          p.write_text(s)
+          PY
       - run: gradle assembleDebug -Pandroid.useAndroidX=true
       - uses: actions/upload-artifact@v4
         with:
