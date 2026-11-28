@@ -207,6 +207,12 @@ public class MainActivity extends Activity {
         }).show();
     }
     private void chooseHome() {
+        try {
+            startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
+            return;
+        } catch (ActivityNotFoundException | SecurityException unavailable) {
+            // Some vendor builds expose the role picker instead of Home settings.
+        }
         if (Build.VERSION.SDK_INT >= 29) {
             RoleManager roles = getSystemService(RoleManager.class);
             if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME) && !roles.isRoleHeld(RoleManager.ROLE_HOME)) {
@@ -218,7 +224,7 @@ public class MainActivity extends Activity {
     }
     private void homeSettings(){
         for(String name:new String[]{Settings.ACTION_HOME_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS}){
-            try{startActivity(new Intent(name));return;}catch(ActivityNotFoundException ignored){}
+            try{startActivity(new Intent(name));return;}catch(ActivityNotFoundException | SecurityException ignored){}
         }
     }
     private void safeStart(Intent intent) {
