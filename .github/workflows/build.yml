@@ -53,7 +53,7 @@ jobs:
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' | sort -V | tail -1)"; fi
           "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0'
-      - run: gradle assembleDebug
+      - run: gradle assembleDebug -Pandroid.useAndroidX=true
       - uses: actions/upload-artifact@v4
         with:
           name: AppSort-Shizuku
