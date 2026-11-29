@@ -1,0 +1,55 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
+    <uses-permission android:name="android.permission.SET_WALLPAPER"/>
+    <application android:label="AppSort Studio" android:icon="@drawable/app_icon"
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:allowBackup="false">
+        <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true"/>
+        <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:enabled="true" android:exported="true" android:multiprocess="false" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
+        <receiver android:name=".MusicWidget" android:label="AppSort Music" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/player_widget"/>
+        </receiver>
+        <activity android:name=".MusicPicker" android:exported="false" android:theme="@android:style/Theme.Material.Dialog.NoActionBar"/>
+        <service android:name=".MusicService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
+        <activity android:name=".PacksActivity" android:exported="false"/>
+        <activity android:name=".IconLaunch" android:exported="true" android:noHistory="true" android:theme="@android:style/Theme.NoDisplay"/>
+        <service android:name=".Listening" android:label="AppSort Now Playing" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="false">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+        </service>
+        <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize|stateAlwaysHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".SwipeCleanerActivity" android:label="AppSort Cleanup" android:exported="true"/>
+        <activity android:name=".HomeActivity" android:label="AppSort Home" android:exported="true"
+            android:launchMode="singleTask" android:taskAffinity="com.appsort.phone.home"
+            android:windowSoftInputMode="adjustResize|stateAlwaysHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.HOME"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <receiver android:name=".AlbumWidget" android:label="AppSort Album" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/album_widget"/>
+        </receiver>
+        <receiver android:name=".MiniWidget" android:label="AppSort Mini" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/mini_widget"/>
+        </receiver>
+        <receiver android:name=".ClockWidget" android:label="AppSort Clock" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/clock_widget"/>
+        </receiver>
+        <receiver android:name=".ShelfWidget" android:label="AppSort Organizer" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/shelf_widget"/></receiver>
+    </application>
+</manifest>
